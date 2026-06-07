@@ -35,7 +35,10 @@ graph TD
 
 ## 🚀 GitHub Actions Workflows
 
-Our main integration workflow is located in [pipeline.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/pipeline.yml).
+Our workflow pipelines are split into:
+* **[pr-validation.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/pr-validation.yml)**: Entrypoint for all pull requests.
+* **[develop-validation.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/develop-validation.yml)**: Entrypoint for pushes/merges to the develop, main, and release branches.
+* **[reusable/](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/reusable)**: Folder containing modular task templates (`backend-validation.yml`, `frontend-validation.yml`, `cdk-validation.yml`, `docker-build.yml`).
 
 ### PR Validation Pipeline (Current State)
 * **Trigger**: Triggered on push or pull request to `develop`, `main`, and `release/**` branches.
