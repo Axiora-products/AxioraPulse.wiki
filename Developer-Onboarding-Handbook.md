@@ -57,8 +57,7 @@ gitGraph
     merge release/v1.0.0 id: "Sync release back to dev"
     branch main
     checkout main
-    merge release/v1.0.0 id: "Deploy Prod"
-    tag "v1.0.0"
+    merge release/v1.0.0 id: "Deploy Prod" tag: "v1.0.0"
 ```
 
 * **`develop`**: The primary integration branch. All active development is merged here first.
