@@ -8,7 +8,7 @@ The local development stack uses containerization to replicate the production en
 
 ```mermaid
 graph LR
-    subgraph Local Dev Machine
+    subgraph Local_Dev_Machine ["Local Dev Machine"]
         Orchestrator[run-local.sh / run-local.ps1] -->|Up / Build| Compose[Docker Compose]
         Compose --> Backend[pulse-backend:8000]
         Compose --> Frontend[pulse-frontend:5173]

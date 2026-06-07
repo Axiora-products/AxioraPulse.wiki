@@ -11,20 +11,20 @@ graph TD
     Developer[Developer] -->|Push / PR| GitHub[GitHub Repository]
     GitHub -->|Trigger| GHA[GitHub Actions Runner]
     
-    subgraph CI Validation
+    subgraph CI_Validation ["CI Validation"]
         GHA --> Ruff[Ruff Check & Format]
         GHA --> Migrate[Run Alembic Migrations]
         GHA --> Pytest[Run Pytest with Coverage]
         Pytest --> Diff[Diff-Cover Gating >= 80%]
     end
 
-    subgraph CD Staging (Future State)
+    subgraph CD_Staging ["CD Staging (Future State)"]
         Diff -->|Pass & Merge to release/*| BuildStg[Build Production Docker Image]
         BuildStg -->|Push| ECRStg[AWS ECR Staging]
         ECRStg -->|Trigger Deploy| ECSStg[AWS ECS Staging Cluster]
     end
 
-    subgraph CD Production (Future State)
+    subgraph CD_Production ["CD Production (Future State)"]
         ECSStg -->|Approve PR to main| BuildProd[Build Production Docker Image]
         BuildProd -->|Push| ECRProd[AWS ECR Production]
         ECRProd -->|Trigger Deploy| ECSProd[AWS ECS Production Cluster]
