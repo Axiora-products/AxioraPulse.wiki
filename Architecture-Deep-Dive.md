@@ -1,6 +1,6 @@
 # Architecture Deep Dive & Data Flow
 
-Axiora Pulse utilizes a decoupled architecture where backend containers and database resources are secured in private subnets, exposed only via a public ALB or CloudFront CDN.
+Axiora Pulse utilizes a decoupled cloud infrastructure where web assets, backend APIs, and data resources are separated and secured.
 
 ---
 
@@ -8,7 +8,7 @@ Axiora Pulse utilizes a decoupled architecture where backend containers and data
 
 ![System Architecture Diagram](axiorapulse_system_topology.png)
 
-[🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=Wg32iFgZ6qsLZy2wx67A-,_X0acYgjDigWqSeeGn6cFg) | [📄 Download Excalidraw Source File](axiorapulse_system_topology.excalidraw)
+[🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=hcehUTeMyadhIFsDX8z3u,jGS75Mlvm5lzj0Nlz6yMPA) | [📄 Download Excalidraw Source File](axiorapulse_system_topology.excalidraw)
 
 <details>
 <summary>💻 View Mermaid Text Source Code</summary>
@@ -20,12 +20,13 @@ graph TD
     end
 
     subgraph AWS_Cloud ["AWS Cloud (ap-south-1)"]
-        subgraph Public_Subnets ["Public Layer (Load Balancing)"]
+        subgraph Public_Subnets ["Public Layer (Load Balancing & CDN)"]
+            CF[CloudFront CDN]
             ALB[AWS Application Load Balancer]
         end
 
         subgraph Private_Subnets ["Private Layer (Isolated Compute & DB)"]
-            FE_ECS[Frontend Nginx Container]
+            S3[(S3 Bucket)]
             BE_ECS[Backend FastAPI Container]
             DB[(RDS PostgreSQL DB)]
         end
@@ -40,12 +41,12 @@ graph TD
     end
 
     %% Client Routing
-    User -->|HTTP/S: 80 / 8000| ALB
+    User -->|HTTPS| CF
+    User -->|API Call: 8000| ALB
 
     %% Cloud Resource Communication
-    ALB -->|Forward Port 80| FE_ECS
+    CF -->|Fetch Assets| S3
     ALB -->|Forward Port 8000| BE_ECS
-    FE_ECS -->|Internal API Call| BE_ECS
     BE_ECS -->|SQLAlchemy: 5432| DB
 
     %% Backend External Integration
@@ -58,19 +59,19 @@ graph TD
 
 </details>
 
+---
 
+## ☁️ Infrastructure & Traffic Routing
 
-## ☁️ AWS Production Network Topology & Infrastructure
+The system is deployed via AWS CDK across two Availability Zones for high availability:
 
-The production stack is deployed in the AWS region `<AWS_REGION>` via AWS CDK. To ensure strict isolation:
-
-* **VPC Layout**: Spans two Availability Zones (AZs) for high availability.
-  * **Public Subnets**: Houses the external Application Load Balancer (ALB).
-  * **Private Subnets (Egress Only)**: Houses the FastAPI ECS Fargate task containers and the RDS PostgreSQL instance. Fargate tasks use NAT Gateways (2 in Prod for HA, 1 in Dev/QA to optimize costs) to interact with public external APIs (Gemini, Razorpay, SES).
-* **Traffic Flow**: 
-  * **Frontend (Dev/QA)**: Deployed to an S3 bucket and served serverless via CloudFront CDN.
-  * **Frontend (Production)**: Currently packaged as an Nginx container and runs as an ECS Fargate service alongside the backend (traffic routed via ALB on port 80). *Note: Migration to the S3 + CloudFront serverless hosting model for Production is active and currently a Work In Progress.*
-  * **Backend (All Environments)**: Runs as a FastAPI container on ECS Fargate (traffic routed via ALB on port 8000).
-* **VPC Flow Logs**: Enabled in the Production VPC for audit and security analysis.
+* **VPC Subnets**:
+  * **Public Subnets**: External ALB routes API requests.
+  * **Private Subnets**: Securely isolates FastAPI ECS Fargate tasks and the RDS PostgreSQL instance. Compute instances connect to external SaaS APIs via NAT Gateways.
+* **Environment Configuration**:
+  * **Frontend (QA/Dev)**: Hosted serverless on AWS S3 and served via CloudFront CDN.
+  * **Frontend (Production)**: Runs inside an Nginx container on ECS Fargate (routing via ALB on Port 80) as a temporary transition phase before migrating to the S3 + CloudFront serverless model.
+  * **Backend (All Environments)**: FastAPI application running on ECS Fargate (routing via ALB on Port 8000).
+* **Monitoring**: VPC Flow Logs are enabled on Production for security and audit analysis.
 
 
