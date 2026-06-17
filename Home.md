@@ -23,12 +23,12 @@ Welcome to the Axiora Pulse engineering documentation repository. This handbook 
 
 ---
 
-## 🚀 Tech Stack Overview
+## 🚀 Core Tech Stack
 
-Axiora Pulse utilizes a modern, robust, and highly-tested technology stack:
+Axiora Pulse relies on the following core technology stack:
 
-* **Frontend**: React.js with Vite dev server (Hot Module Replacement), Axios client, and Tailwind CSS.
-* **Backend**: Python 3.12, FastAPI (high-performance async web framework), Uvicorn ASGI server, and SQLAlchemy 2.0 ORM.
-* **Database**: PostgreSQL 16.13 (relational storage with transactional safety) and Alembic (lightweight database migration manager).
-* **Identity**: AWS Cognito User Pools (secure sign-in/sign-up and session tokens) and Floci (mock AWS identity provider for local runs).
-* **Integrations**: Google Gemini Pro (survey analytics & insights), AWS Simple Email Service (SES) (transactional emails), Razorpay SDK (subscriptions & billing), and Whisper (audio survey transcription).
+* **Frontend**: React v18.3.1 (Single-Page Application powered by Vite v5.4.0 & Tailwind CSS v3.4.9)
+* **Backend**: Python v3.11.9, FastAPI v0.110.3 (async web server), and SQLAlchemy v2.0.49 ORM
+* **Database**: PostgreSQL v16.13 (relational database storage managed via Alembic v1.13.1 migrations)
+* **Identity**: AWS Cognito User Pools (managed locally via Floci mock AWS identity provider)
+* **Infrastructure**: AWS Cloud services provisioned via AWS Cloud Development Kit (CDK v2.254.0)

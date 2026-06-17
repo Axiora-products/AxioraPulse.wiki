@@ -11,7 +11,7 @@ graph TD
     User([End User / Respondent]) -->|HTTPS: 5173| FE[React Frontend Container]
     User -->|HTTPS: 8000| ALB[AWS Application Load Balancer]
     ALB -->|Forward| BE[FastAPI Backend Container]
-    BE -->|SQLAlchemy| DB[(PostgreSQL 17 DB)]
+    BE -->|SQLAlchemy| DB[(PostgreSQL 16 DB)]
     BE -->|Mock AWS: 4566| FL[Floci Mock AWS Container]
     BE -->|Cognito API| AWS_Cog[AWS Cognito User Pools]
     BE -->|SES API| AWS_SES[AWS Simple Email Service]

@@ -12,7 +12,7 @@ Welcome to the team! Follow this handbook to set up your environment and align w
    cd AxioraPulse
    ```
 2. **Install Local Python virtualenv**:
-   Ensure Python 3.12 is installed, then create a local environment to support IDE completions and hooks:
+   Ensure Python 3.11.9 (or newer 3.11.x) is installed, then create a local environment to support IDE completions and hooks:
    ```bash
    python -m venv .venv
    source .venv/bin/activate
