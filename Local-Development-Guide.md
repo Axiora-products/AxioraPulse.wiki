@@ -6,7 +6,7 @@ The local development stack uses containerization to replicate the production en
 
 ## 🗺️ Local Container Architecture
 
-![Local Container Architecture](axiorapulse_local_architecture.jpg)
+![Local Container Architecture](axiorapulse_local_architecture_v2.jpg)
 
 [🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=S7n88Pz8_sjGpug2CHM7o,HeMZ7sciSm8zRMqLDJPPYg) | [📄 Download Excalidraw Source File](axiorapulse_local_architecture.excalidraw)
 
