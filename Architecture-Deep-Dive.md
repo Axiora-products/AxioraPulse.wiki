@@ -79,36 +79,6 @@ The backend is structured into clear layers to maintain code separation and test
 ---
 
 
-
-## 🔗 Third-Party Integration Flows
-
-### AWS Cognito Integration
-Cognito serves as our identity provider. When a user logs in, the React frontend receives an JWT ID token, which is passed in the `Authorization: Bearer <token>` header on backend requests. The backend parses the token, extracts the `sub` claim, and identifies the corresponding `UserProfile` record.
-
-### OpenAI GPT Flow
-OpenAI's language models analyze survey metrics to output executive summaries, CSAT/NPS feedback reports, and competitor persona analyses:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Dev as Developer User
-    participant BE as FastAPI Backend
-    participant DB as PostgreSQL
-    participant AI as OpenAI GPT API
-
-    Dev->>BE: GET /ai/surveys/{id}/insights
-    BE->>DB: Fetch survey, questions, and responses
-    DB-->>BE: Survey Context Data
-    BE->>BE: Generate Structured Analysis Prompt
-    BE->>AI: POST /v1/chat/completions
-    Note over AI: Processes NPS stats, CSAT scores,<br/>and question responses
-    AI-->>BE: Return JSON-formatted AI Insights
-    BE->>BE: Parse and validate schema
-    BE-->>Dev: Return HTTP 200 (Insights Object)
-```
-
----
-
 ## ☁️ AWS Production Network Topology & Infrastructure
 
 The production stack is deployed in the AWS region `<AWS_REGION>` via AWS CDK. To ensure strict isolation:
@@ -121,47 +91,6 @@ The production stack is deployed in the AWS region `<AWS_REGION>` via AWS CDK. T
   * **Frontend (Production)**: Currently packaged as an Nginx container and runs as an ECS Fargate service alongside the backend (traffic routed via ALB on port 80). *Note: Migration to the S3 + CloudFront serverless hosting model for Production is active and currently a Work In Progress.*
   * **Backend (All Environments)**: Runs as a FastAPI container on ECS Fargate (traffic routed via ALB on port 8000).
 * **VPC Flow Logs**: Enabled in the Production VPC for audit and security analysis.
-
----
-
-## 🛡️ IAM Scopes & OIDC Federation
-
-We enforce the principle of least privilege using granular AWS IAM roles:
-
-### 1. GitHub Actions OIDC Deployer Role (`<OIDC_DEPLOYER_ROLE>`)
-Assumed via OIDC federation by GitHub Actions to perform QA/Production deployments:
-* **ECR Scopes**: Permission to fetch authorization tokens and push images to `${AWS_ACCOUNT}.dkr.ecr.<AWS_REGION>.amazonaws.com/<ECR_REPO_PREFIX>/*`.
-* **ECS Scopes**: Permission to register task definitions, update services, and describe service/task states.
-* **CDK Scopes**: Permission to assume CDK bootstrap execution/deploy roles (`cdk-*-deploy-*`).
-* **Secrets Manager**: Scoped permission to fetch secret values under the `/<SSM_PREFIX>/*` path.
-* **Trust Policy**: Configured with strict repository matching conditions:
-  ```json
-  "StringLike": {
-    "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORGANISATION>/<GITHUB_REPOSITORY>:*"
-  }
-  ```
-
-### 2. ECS Task Execution Role & Task Role
-* **Execution Role**: Used by the ECS agent to pull container images from ECR and fetch secrets/SSM parameters. Scoped to read values in the `/<SSM_PREFIX>/${ENV}/*` parameter path and database secret ARNs.
-* **Task Role**: Used by the running container code. Granted read-only access to SSM (`AmazonSSMReadOnlyAccess`) and permission to publish SMS notifications to any phone number via Amazon SNS (`sns:Publish`).
-
----
-
-## 🔑 Application Configuration & Secrets Management
-
-We separate static configuration from sensitive database/API credentials:
-
-* **Secrets Manager**: Used to generate and store database credentials dynamically (`/<SSM_PREFIX>/${ENV}/db-credentials`). The CDK stack automatically creates the DB user/password and exposes the secret ARN.
-* **SSM Parameter Store**: Used to host non-sensitive parameters referenced by the backend and frontend at build/runtime:
-  * `/<SSM_PREFIX>/${ENV}/DB_HOST` — Database endpoint address.
-  * `/<SSM_PREFIX>/${ENV}/DB_PORT` — Database port.
-  * `/<SSM_PREFIX>/${ENV}/DB_NAME` — Database name.
-  * `/<SSM_PREFIX>/${ENV}/DB_SECRET_ARN` — Database credentials secret ARN.
-  * `/<SSM_PREFIX>/${ENV}/COGNITO_USER_POOL_ID` — AWS Cognito User Pool ID.
-  * `/<SSM_PREFIX>/${ENV}/COGNITO_APP_CLIENT_ID` — AWS Cognito App Client ID.
-  * `/<SSM_PREFIX>/${ENV}/ECS_CLUSTER_NAME` — Target ECS Cluster Name.
-  * `/<SSM_PREFIX>/${ENV}/FRONTEND_URL` — Base URL of the deployed application.
-
 
 ---
 
