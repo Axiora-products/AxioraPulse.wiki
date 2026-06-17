@@ -52,17 +52,17 @@ Our workflow pipelines are split into:
 * **Trigger**: Push/merge to `release/test/**` branches.
 * **Execution**:
   1. Runs backend validation tests and CDK template verification.
-  2. Cancels any stuck CloudFormation updates and deploys the QA infrastructure (`AxioraPulseStackQa`) via CDK.
+  2. Cancels any stuck CloudFormation updates and deploys the QA infrastructure (`<CDK_STACK_QA>`) via CDK.
   3. Checks if images with the current commit SHA already exist in ECR (skips build if they do to save time).
-  4. If needed, builds and pushes QA Docker containers (`axiora/pulse-fastapi-qa` and `axiora/pulse-frontend-qa`) to ECR using **Docker Buildx layer registry caching** (`cache-from/to: type=registry`) to speed up subsequent runs.
-  5. Renders the ECS task definitions (substituting parameters like target environment `qa` and the `DB_SECRET_ARN` from SSM) and deploys them to the `axiorapulse-qa-cluster` Fargate service.
+  4. If needed, builds and pushes QA Docker containers (`<ECR_REPO_BACKEND_QA>` and `<ECR_REPO_FRONTEND_QA>`) to ECR using **Docker Buildx layer registry caching** (`cache-from/to: type=registry`) to speed up subsequent runs.
+  5. Renders the ECS task definitions (substituting parameters like target environment `qa` and the `DB_SECRET_ARN` from SSM) and deploys them to the `<ECS_SERVICE_BACKEND_QA>` and `<ECS_SERVICE_FRONTEND_QA>` services in the `<ECS_CLUSTER_QA>` Fargate cluster.
 
 ### 3. Production Deployment Pipeline (`promote-prod.yml`)
 * **Trigger**: Push/merge to `release/prod/**` branches.
 * **Execution**:
   1. Authenticates against both QA and Production AWS accounts.
-  2. Pulls the verified QA backend Docker image (`pulse-fastapi-qa`) and promotes it (tags and pushes) to the Production ECR repo (`pulse-fastapi:prod` and `pulse-fastapi:sha-${{ github.sha }}`) directly, avoiding rebuild issues.
-  3. Rebuilds the React frontend using production-specific SSM parameters (Vite endpoints, client IDs) and pushes the image (`pulse-frontend`) to the Production ECR repo.
-  4. Deploys the Production infrastructure (`AxioraPulseStackProd`) using the CDK stack (triggered with `CDK_PROD_ENABLED=true`).
-  5. Updates ECS task definitions for the `pulse-backend-prod` and `pulse-frontend-prod` services in the `axiorapulse-prod-cluster` cluster.
+  2. Pulls the verified QA backend Docker image (`<ECR_REPO_BACKEND_QA>`) and promotes it (tags and pushes) to the Production ECR repo (`<ECR_REPO_BACKEND>:prod` and `<ECR_REPO_BACKEND>:sha-${{ github.sha }}`) directly, avoiding rebuild issues.
+  3. Rebuilds the React frontend using production-specific SSM parameters (Vite endpoints, client IDs) and pushes the image (`<ECR_REPO_FRONTEND>`) to the Production ECR repo.
+  4. Deploys the Production infrastructure (`<CDK_STACK_PROD>`) using the CDK stack (triggered with `CDK_PROD_ENABLED=true`).
+  5. Updates ECS task definitions for the `<ECS_SERVICE_BACKEND_PROD>` and `<ECS_SERVICE_FRONTEND_PROD>` services in the `<ECS_CLUSTER_PROD>` Fargate cluster.
 

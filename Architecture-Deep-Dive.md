@@ -71,7 +71,7 @@ sequenceDiagram
 
 ## ☁️ AWS Production Network Topology & Infrastructure
 
-The production stack is deployed in the AWS region `ap-south-1` via AWS CDK. To ensure strict isolation:
+The production stack is deployed in the AWS region `<AWS_REGION>` via AWS CDK. To ensure strict isolation:
 
 * **VPC Layout**: Spans two Availability Zones (AZs) for high availability.
   * **Public Subnets**: Houses the external Application Load Balancer (ALB).
@@ -87,21 +87,21 @@ The production stack is deployed in the AWS region `ap-south-1` via AWS CDK. To 
 
 We enforce the principle of least privilege using granular AWS IAM roles:
 
-### 1. GitHub Actions OIDC Deployer Role (`GitHubActionsDeployerRole`)
+### 1. GitHub Actions OIDC Deployer Role (`<OIDC_DEPLOYER_ROLE>`)
 Assumed via OIDC federation by GitHub Actions to perform QA/Production deployments:
-* **ECR Scopes**: Permission to fetch authorization tokens and push images to `${AWS_ACCOUNT}.dkr.ecr.ap-south-1.amazonaws.com/axiora/*`.
+* **ECR Scopes**: Permission to fetch authorization tokens and push images to `${AWS_ACCOUNT}.dkr.ecr.<AWS_REGION>.amazonaws.com/<ECR_REPO_PREFIX>/*`.
 * **ECS Scopes**: Permission to register task definitions, update services, and describe service/task states.
-* **CDK Scopes**: Permission to assume CDK bootstrap execution/deploy roles (`cdk-hnb659fds-deploy-*`).
-* **Secrets Manager**: Scoped permission to fetch secret values under the `/axiorapulse/*` path.
+* **CDK Scopes**: Permission to assume CDK bootstrap execution/deploy roles (`cdk-*-deploy-*`).
+* **Secrets Manager**: Scoped permission to fetch secret values under the `/<SSM_PREFIX>/*` path.
 * **Trust Policy**: Configured with strict repository matching conditions:
   ```json
   "StringLike": {
-    "token.actions.githubusercontent.com:sub": "repo:Axiora-products/AxioraPulse:*"
+    "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORGANISATION>/<GITHUB_REPOSITORY>:*"
   }
   ```
 
 ### 2. ECS Task Execution Role & Task Role
-* **Execution Role**: Used by the ECS agent to pull container images from ECR and fetch secrets/SSM parameters. Scoped to read values in the `/axiorapulse/${ENV}/*` parameter path and database secret ARNs.
+* **Execution Role**: Used by the ECS agent to pull container images from ECR and fetch secrets/SSM parameters. Scoped to read values in the `/<SSM_PREFIX>/${ENV}/*` parameter path and database secret ARNs.
 * **Task Role**: Used by the running container code. Granted read-only access to SSM (`AmazonSSMReadOnlyAccess`) and permission to publish SMS notifications to any phone number via Amazon SNS (`sns:Publish`).
 
 ---
@@ -110,16 +110,17 @@ Assumed via OIDC federation by GitHub Actions to perform QA/Production deploymen
 
 We separate static configuration from sensitive database/API credentials:
 
-* **Secrets Manager**: Used to generate and store database credentials dynamically (`/axiorapulse/${ENV}/db-credentials`). The CDK stack automatically creates the DB user/password and exposes the secret ARN.
+* **Secrets Manager**: Used to generate and store database credentials dynamically (`/<SSM_PREFIX>/${ENV}/db-credentials`). The CDK stack automatically creates the DB user/password and exposes the secret ARN.
 * **SSM Parameter Store**: Used to host non-sensitive parameters referenced by the backend and frontend at build/runtime:
-  * `/axiorapulse/${ENV}/DB_HOST` — Database endpoint address.
-  * `/axiorapulse/${ENV}/DB_PORT` — Database port (default `5432`).
-  * `/axiorapulse/${ENV}/DB_NAME` — Database name (default `nexpulse`).
-  * `/axiorapulse/${ENV}/DB_SECRET_ARN` — Database credentials secret ARN.
-  * `/axiorapulse/${ENV}/COGNITO_USER_POOL_ID` — AWS Cognito User Pool ID.
-  * `/axiorapulse/${ENV}/COGNITO_APP_CLIENT_ID` — AWS Cognito App Client ID.
-  * `/axiorapulse/${ENV}/ECS_CLUSTER_NAME` — Target ECS Cluster Name.
-  * `/axiorapulse/${ENV}/FRONTEND_URL` — Base URL of the deployed application.
+  * `/<SSM_PREFIX>/${ENV}/DB_HOST` — Database endpoint address.
+  * `/<SSM_PREFIX>/${ENV}/DB_PORT` — Database port.
+  * `/<SSM_PREFIX>/${ENV}/DB_NAME` — Database name.
+  * `/<SSM_PREFIX>/${ENV}/DB_SECRET_ARN` — Database credentials secret ARN.
+  * `/<SSM_PREFIX>/${ENV}/COGNITO_USER_POOL_ID` — AWS Cognito User Pool ID.
+  * `/<SSM_PREFIX>/${ENV}/COGNITO_APP_CLIENT_ID` — AWS Cognito App Client ID.
+  * `/<SSM_PREFIX>/${ENV}/ECS_CLUSTER_NAME` — Target ECS Cluster Name.
+  * `/<SSM_PREFIX>/${ENV}/FRONTEND_URL` — Base URL of the deployed application.
+
 
 ---
 
