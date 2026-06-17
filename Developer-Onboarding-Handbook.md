@@ -36,7 +36,14 @@ Welcome to the team! Follow this handbook to set up your environment and align w
 
 ## 🌿 Git Branching Strategy
 
-Our team uses a structured branching strategy to maintain stability in release channels:
+Our team uses a structured branching strategy to maintain stability across development, QA, and production environments:
+
+![Git Branching Strategy](axiorapulse_git_branching.jpg)
+
+[🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=Gl0DIIhv1iEMhHa2uNL88,QaH4adRtM1xBl0bV_DnWZA) | [📄 Download Excalidraw Source File](axiorapulse_git_branching.excalidraw)
+
+<details>
+<summary>💻 View Mermaid Text Source Code</summary>
 
 ```mermaid
 gitGraph
@@ -50,19 +57,24 @@ gitGraph
     commit id: "Add unit tests"
     checkout develop
     merge feature/my-feature id: "Merge PR"
-    branch release/v1.0.0
-    checkout release/v1.0.0
-    commit id: "Hardening / Fix minor bug"
+    branch release/test/v1.0.0
+    checkout release/test/v1.0.0
+    commit id: "Hardening QA"
     checkout develop
-    merge release/v1.0.0 id: "Sync release back to dev"
+    merge release/test/v1.0.0 id: "Sync back fixes"
+    branch release/prod/v1.0.0
+    checkout release/prod/v1.0.0
     checkout main
-    merge release/v1.0.0 id: "Deploy Prod" tag: "v1.0.0"
+    merge release/prod/v1.0.0 id: "Deploy Prod" tag: "v1.0.0"
 ```
 
+</details>
+
 * **`develop`**: The primary integration branch. All active development is merged here first.
-* **`feature/*`**: Short-lived branches created from `develop`. They must target `develop` in pull requests.
-* **`release/vX.Y.Z`**: Cut from `develop` when staging a release. Triggers deployment to the AWS QA/Staging environment.
-* **`main`**: Reflects production. Merged from a release branch once approved. Triggers production deployment.
+* **`feature/*`**: Short-lived branches cut from `develop` for individual features or fixes. Pushed as PRs targeting `develop`.
+* **`release/test/*`**: Cut from `develop` when staging a release. Triggers automated deployment to the **AWS QA/Staging Environment** via `release-qa.yml`.
+* **`release/prod/*`**: Staged release branches cut from `release/test/*` or `develop`. Triggers production deployment via `promote-prod.yml`.
+* **`main`**: Reflects stable production code. Updated via merge from `release/prod/*` upon successful production deploy.
 * **`hotfix/*`**: Cut directly from `main` to address critical production issues, merged back to both `main` and `develop`.
 
 ---
