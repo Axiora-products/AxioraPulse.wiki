@@ -107,6 +107,13 @@ A PR can only be merged if it meets the following criteria:
 * **CDK Validation**: CDK template successfully synthesizes (`cdk synth`).
 * **Approvals**: Minimum of 1 approved review from a team member.
 
+### 4. Branch Naming Guidelines
+Use descriptive, structured branch names to make it easy to identify the purpose of a branch:
+* **Feature Branches**: `feature/<issue-number>-<short-description>` or `feature/<short-description>` (e.g. `feature/42-cognito-login` or `feature/add-survey-exporter`)
+* **Bugfix Branches**: `bugfix/<issue-number>-<short-description>` or `fix/<short-description>` (e.g. `bugfix/101-migration-lock` or `fix/frontend-routing`)
+* **Hotfix Branches**: `hotfix/<issue-number>-<short-description>` (e.g. `hotfix/billing-session-crash`)
+* **Release Branches**: `release/test/<version>` (e.g. `release/test/v1.2.0`) or `release/prod/<version>` (e.g. `release/prod/v1.2.0`)
+
 ---
 
 ## 💡 Git Best Practices
