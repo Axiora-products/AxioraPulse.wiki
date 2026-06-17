@@ -6,6 +6,13 @@ The local development stack uses containerization to replicate the production en
 
 ## 🗺️ Local Container Architecture
 
+![Local Container Architecture](axiorapulse_local_architecture.jpg)
+
+[🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=S7n88Pz8_sjGpug2CHM7o,HeMZ7sciSm8zRMqLDJPPYg) | [📄 Download Excalidraw Source File](axiorapulse_local_architecture.excalidraw)
+
+<details>
+<summary>💻 View Mermaid Text Source Code</summary>
+
 ```mermaid
 graph LR
     subgraph Local_Dev_Machine ["Local Dev Machine"]
@@ -19,6 +26,8 @@ graph LR
         Frontend -->|API Call| Backend
     end
 ```
+
+</details>
 
 ---
 
