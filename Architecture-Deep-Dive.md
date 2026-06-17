@@ -1,23 +1,63 @@
 # Architecture Deep Dive & Data Flow
 
-Axiora Pulse is designed with a decoupled frontend/backend system architecture. The database layer and core compute containers reside in private subnets, exposing only public-facing load balancers and Vite ports.
+Axiora Pulse utilizes a decoupled architecture where backend containers and database resources are secured in private subnets, exposed only via a public ALB or CloudFront CDN.
 
 ---
 
 ## 🗺️ System Topology Diagram
 
+![System Architecture Diagram](axiorapulse_aws_architecture.jpg)
+
+<details>
+<summary>💻 View Mermaid Text Source Code</summary>
+
 ```mermaid
 graph TD
-    User([End User / Respondent]) -->|HTTPS: 5173| FE[React Frontend Container]
-    User -->|HTTPS: 8000| ALB[AWS Application Load Balancer]
-    ALB -->|Forward| BE[FastAPI Backend Container]
-    BE -->|SQLAlchemy| DB[(PostgreSQL 16 DB)]
-    BE -->|Mock AWS: 4566| FL[Floci Mock AWS Container]
-    BE -->|Cognito API| AWS_Cog[AWS Cognito User Pools]
-    BE -->|SES API| AWS_SES[AWS Simple Email Service]
-    BE -->|Gemini API| Gemini[Google Gemini Pro AI]
-    BE -->|Payments API| Razorpay[Razorpay Payment Gateway]
+    subgraph Clients ["Client Layer"]
+        User([End User / Respondent])
+    end
+
+    subgraph AWS_Cloud ["AWS Cloud (ap-south-1)"]
+        subgraph Public_Subnets ["Public Layer (Load Balancing & CDN)"]
+            CF[CloudFront CDN - QA/Dev Frontend]
+            ALB[AWS Application Load Balancer]
+        end
+
+        subgraph Private_Subnets ["Private Layer (Isolated Compute & DB)"]
+            FE_ECS[Frontend Nginx Container - Prod]
+            BE_ECS[Backend FastAPI Container]
+            DB[(RDS PostgreSQL 16.13 DB)]
+        end
+    end
+
+    subgraph External_APIs ["External SaaS Integrations"]
+        AWS_Cog[AWS Cognito User Pools]
+        AWS_SES[AWS Simple Email Service]
+        AWS_SNS[AWS SNS SMS]
+        OpenAI[OpenAI GPT API]
+        Razorpay[Razorpay Payment Gateway]
+    end
+
+    %% Client Routing
+    User -->|HTTPS| CF
+    User -->|HTTP/S: 80 / 8000| ALB
+
+    %% Cloud Resource Communication
+    CF -->|Fetch Assets| S3[(S3 Bucket - QA/Dev)]
+    ALB -->|Forward Port 80| FE_ECS
+    ALB -->|Forward Port 8000| BE_ECS
+    FE_ECS -->|Internal API Call| BE_ECS
+    BE_ECS -->|SQLAlchemy: 5432| DB
+
+    %% Backend External Integration
+    BE_ECS -->|Auth Validation| AWS_Cog
+    BE_ECS -->|Email Notifications| AWS_SES
+    BE_ECS -->|SMS OTP Verification| AWS_SNS
+    BE_ECS -->|Survey Analytics Insights| OpenAI
+    BE_ECS -->|Subscription Billing| Razorpay
 ```
+
+</details>
 
 ---
 
@@ -45,8 +85,8 @@ The backend is structured into clear layers to maintain code separation and test
 ### AWS Cognito Integration
 Cognito serves as our identity provider. When a user logs in, the React frontend receives an JWT ID token, which is passed in the `Authorization: Bearer <token>` header on backend requests. The backend parses the token, extracts the `sub` claim, and identifies the corresponding `UserProfile` record.
 
-### Google Gemini AI Flow
-Gemini analyzes survey metrics to output executive summaries, CSAT/NPS feedback reports, and competitor persona analyses:
+### OpenAI GPT Flow
+OpenAI's language models analyze survey metrics to output executive summaries, CSAT/NPS feedback reports, and competitor persona analyses:
 
 ```mermaid
 sequenceDiagram
@@ -54,13 +94,13 @@ sequenceDiagram
     actor Dev as Developer User
     participant BE as FastAPI Backend
     participant DB as PostgreSQL
-    participant AI as Gemini Pro API
+    participant AI as OpenAI GPT API
 
     Dev->>BE: GET /ai/surveys/{id}/insights
     BE->>DB: Fetch survey, questions, and responses
     DB-->>BE: Survey Context Data
     BE->>BE: Generate Structured Analysis Prompt
-    BE->>AI: POST /v1beta/models/gemini-pro:generateContent
+    BE->>AI: POST /v1/chat/completions
     Note over AI: Processes NPS stats, CSAT scores,<br/>and question responses
     AI-->>BE: Return JSON-formatted AI Insights
     BE->>BE: Parse and validate schema
@@ -77,8 +117,9 @@ The production stack is deployed in the AWS region `<AWS_REGION>` via AWS CDK. T
   * **Public Subnets**: Houses the external Application Load Balancer (ALB).
   * **Private Subnets (Egress Only)**: Houses the FastAPI ECS Fargate task containers and the RDS PostgreSQL instance. Fargate tasks use NAT Gateways (2 in Prod for HA, 1 in Dev/QA to optimize costs) to interact with public external APIs (Gemini, Razorpay, SES).
 * **Traffic Flow**: 
-  * In Dev/QA, the frontend is deployed to an S3 bucket served by CloudFront.
-  * In Production, the frontend is packaged as an Nginx container and runs as a Fargate service alongside the backend. All traffic passes through the ALB on ports 80 (routed to frontend) and 8000 (routed to backend).
+  * **Frontend (Dev/QA)**: Deployed to an S3 bucket and served serverless via CloudFront CDN.
+  * **Frontend (Production)**: Currently packaged as an Nginx container and runs as an ECS Fargate service alongside the backend (traffic routed via ALB on port 80). *Note: Migration to the S3 + CloudFront serverless hosting model for Production is active and currently a Work In Progress.*
+  * **Backend (All Environments)**: Runs as a FastAPI container on ECS Fargate (traffic routed via ALB on port 8000).
 * **VPC Flow Logs**: Enabled in the Production VPC for audit and security analysis.
 
 ---
