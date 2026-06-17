@@ -79,6 +79,36 @@ gitGraph
 
 ---
 
+## 📋 Pull Request (PR) Policy & Guidelines
+
+To maintain code quality and ensure a clean release log, follow these requirements when creating a Pull Request:
+
+### 1. Title Convention (Conventional Commits)
+All PR titles must follow the conventional commits format: `<type>(<scope>): <short description>`
+* `feat(backend)` or `feat(frontend)`: Introduces a new feature.
+* `fix(api)` or `fix(ui)`: Repairs a bug.
+* `docs(wiki)`: Updates documentation or diagrams.
+* `test(backend)`: Adds or updates test coverage.
+* `chore(deps)`: Routines, configurations, or dependencies upgrades.
+
+*Example*: `feat(backend): add authentication check to user profiles router`
+
+### 2. PR Description Template
+When opening a PR, populate the description with:
+* **Context**: What was implemented/fixed and why.
+* **How to Verify**: Explicit steps and commands a reviewer can run locally to verify changes.
+* **Related Ticket/Issue**: Reference ticket numbers (e.g. `Resolves #42` or `Closes #101`).
+
+### 3. Required Merge Gates (CI Checks)
+A PR can only be merged if it meets the following criteria:
+* **Linting & Formatting Check**: Passes Ruff formatting and TypeScript build checks.
+* **Alembic Validation**: Migrations synthesize and run successfully on the test database.
+* **Pytest Gating**: Test suite passes with code coverage gated at **`>= 80%`** (enforced via `diff-cover`).
+* **CDK Validation**: CDK template successfully synthesizes (`cdk synth`).
+* **Approvals**: Minimum of 1 approved review from a team member.
+
+---
+
 ## 💡 Git Best Practices
 
 * **Sync Regularly**: Pull `develop` daily to avoid merge conflicts:

@@ -45,36 +45,43 @@ To start, stop, rebuild, or test the stack, use the custom orchestrators (`./run
 
 ---
 
-## 🔑 Cognito & SSM Seeding Workflow
+## 🔑 Self-Healing Startup Flow
 
-During startup, the local stack performs a self-healing seeding process:
-1. **Floci AWS Mocking**: Starts the mock server on port `4566`.
-2. **SSM & Cognito Mock Seeding**: The orchestrator runs `init_local_aws.py` inside the backend container. This registers local SSM parameters and creates the dev Cognito User Pool.
-   * **Custom Seeding template**: The script checks for a template file at `backend/.env.local.template`. If not found, it creates one with default mock parameters. You can add your custom development secrets (like actual Google Gemini keys, payment sandbox credentials, etc.) here. They will be overlayed onto the mock SSM parameter store upon next container startup.
-3. **Database User Sync**: The orchestrator triggers an idempotent Python script inside the backend container that connects to the mock Cognito user list, fetches all registered users, and seeds their `UserProfile` and `Tenant` records inside the PostgreSQL database (setting `is_internal=True` to bypass payment locks for dev users).
+The orchestrator script handles setup, seeding, and migration tasks automatically to ensure a clean, self-healing environment:
 
+![Local Startup Flow](axiorapulse_local_startup.jpg)
+
+[🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=stV28aDPOja7BwO48nB-s,aTM1HGG5m7PLPhAUPV_8_Q) | [📄 Download Excalidraw Source File](axiorapulse_local_startup.excalidraw)
+
+---
+
+## ⚙️ Cognito, SSM & Database Seeding Workflow
+
+During startup, the orchestrator runs the following automated initialization steps:
+1. **Floci AWS Mocking**: Spins up the Floci mock server on port `4566`.
+2. **SSM & Cognito Mock Seeding**: Runs `init_local_aws.py` inside the backend container. This registers local SSM parameters and creates the dev Cognito User Pool.
+   * **Secret Prevention & Overrides (`.env.local.template`)**: The script generates a `backend/.env.local.template` file with default mock parameters if one doesn't exist. Developers can add actual API keys (e.g. real Gemini keys) in this file to test external integrations. This keeps actual keys secure and local, preventing accidental commits (which would trigger GitHub's active **Secret Scanning**).
+3. **Automated Database Migrations**: Automatically runs `alembic upgrade head` to align the PostgreSQL schema with the latest models, removing the need for manual schema updates.
+4. **Database User Sync**: Connects to the local Cognito user pool, retrieves dev user records, and idempotently seeds them into the local PostgreSQL database (setting `is_internal=True` to bypass payment walls).
 
 ---
 
 ## 🛠️ Local Migrations & Volumes Runbook
 
-### Running migrations locally:
-If you create or modify a database model, generate and apply migrations inside the backend container:
+### Generating new migrations locally:
+If you modify a SQLAlchemy database model, run this command to generate a new revision:
 ```bash
-# Generate a new migration file
 docker exec -it pulse-backend alembic revision --autogenerate -m "add_my_column"
-
-# Apply migrations
-docker exec -it pulse-backend alembic upgrade head
 ```
+*(The generated migration will automatically be applied upon the next `./run-local.sh` execution).*
 
 ### Resetting database volume:
-If your database schema gets corrupted or out of sync, run a full volume wipe:
+To wipe database volumes and start from a clean state:
 ```bash
 # Teardown the stack and erase database storage volume
 ./run-local.sh --down
 docker compose -f docker-compose.local.yml down -v
 
-# Start clean
+# Start clean (automatically applies migrations and seeds users)
 ./run-local.sh --rebuild
 ```
