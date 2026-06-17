@@ -6,7 +6,7 @@ Axiora Pulse utilizes a decoupled cloud infrastructure where web assets, backend
 
 ## 🗺️ System Topology Diagram
 
-![System Architecture Diagram](axiorapulse_system_topology.png)
+![System Architecture Diagram](axiorapulse_system_topology.jpg)
 
 [🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=hcehUTeMyadhIFsDX8z3u,jGS75Mlvm5lzj0Nlz6yMPA) | [📄 Download Excalidraw Source File](axiorapulse_system_topology.excalidraw)
 
