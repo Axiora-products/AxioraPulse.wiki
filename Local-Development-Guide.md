@@ -41,7 +41,9 @@ To start, stop, rebuild, or test the stack, use the custom orchestrators (`./run
 During startup, the local stack performs a self-healing seeding process:
 1. **Floci AWS Mocking**: Starts the mock server on port `4566`.
 2. **SSM & Cognito Mock Seeding**: The orchestrator runs `init_local_aws.py` inside the backend container. This registers local SSM parameters and creates the dev Cognito User Pool.
+   * **Custom Seeding template**: The script checks for a template file at `backend/.env.local.template`. If not found, it creates one with default mock parameters. You can add your custom development secrets (like actual Google Gemini keys, payment sandbox credentials, etc.) here. They will be overlayed onto the mock SSM parameter store upon next container startup.
 3. **Database User Sync**: The orchestrator triggers an idempotent Python script inside the backend container that connects to the mock Cognito user list, fetches all registered users, and seeds their `UserProfile` and `Tenant` records inside the PostgreSQL database (setting `is_internal=True` to bypass payment locks for dev users).
+
 
 ---
 

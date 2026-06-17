@@ -6,14 +6,14 @@ This section identifies improvements for project structure, operational readines
 
 ## 🔍 Documentation Gap Analysis
 
-We completed a comprehensive review of the project and identified several documentation gaps:
+We completed a comprehensive review of the project and identified several documentation gaps, which have now been addressed:
 
-| Section | Gap Identified | Severity | Recommended Owner |
-| :--- | :--- | :--- | :--- |
-| **AWS Infra** | AWS production network topology, VPN/SSO setups, and IAM policies are undocumented. | High | DevOps Engineer |
-| **Operations** | Data backup retention rules, database replication, and DR strategies are undocumented. | High | Lead Database Architect |
-| **Security** | Application rate limits (slowapi values), CORS, and API keys rotation are undocumented. | Medium | Backend Engineer |
-| **CDK Setup** | Steps for installing dependencies and deploying via CDK locally are undocumented. | Medium | DevOps / Platform Engineer |
+| Section | Gap Identified | Severity | Status | Reference |
+| :--- | :--- | :--- | :--- | :--- |
+| **AWS Infra** | AWS production network topology and IAM policies are undocumented. | High | **Resolved** | [Architecture Deep Dive](Architecture-Deep-Dive) |
+| **Operations** | Data backup retention rules, database replication, and DR strategies are undocumented. | High | **Resolved** | [Architecture Deep Dive](Architecture-Deep-Dive) |
+| **Security** | Application rate limits (slowapi values), CORS, and API keys rotation are undocumented. | Medium | **Resolved** | [Architecture Deep Dive](Architecture-Deep-Dive) |
+| **CDK Setup** | Steps for installing dependencies and deploying via CDK locally are undocumented. | Medium | **Resolved** | [CI/CD Deployment Pipelines](CI-CD-Deployment-Pipelines) |
 
 ---
 
@@ -57,9 +57,9 @@ gantt
     Dev Containers Setup        :active, 2026-06-08, 5d
     Seeding Dataset Expansion    : 2026-06-13, 4d
     section Phase 2: Operations
-    AWS Network Topology Docs   : 2026-06-17, 7d
-    Backup & DR Runbooks        : 2026-06-24, 5d
+    AWS Network Topology Docs   :completed, 2026-06-17, 7d
+    Backup & DR Runbooks        :completed, 2026-06-24, 5d
     section Phase 3: CI/CD & APM
-    ECR Caching Optimization    : 2026-07-01, 3d
+    ECR Caching Optimization    :completed, 2026-07-01, 3d
     Datadog / APM Integration   : 2026-07-04, 6d
 ```

@@ -18,15 +18,15 @@ graph TD
         Pytest --> Diff[Diff-Cover Gating >= 80%]
     end
 
-    subgraph CD_Staging ["CD Staging (Future State)"]
-        Diff -->|Pass & Merge to release/*| BuildStg[Build Production Docker Image]
-        BuildStg -->|Push| ECRStg[AWS ECR Staging]
-        ECRStg -->|Trigger Deploy| ECSStg[AWS ECS Staging Cluster]
+    subgraph CD_Staging ["CD QA (Implemented State)"]
+        Diff -->|Push to release/test/**| BuildStg[Build QA Docker Images]
+        BuildStg -->|Push & Cache| ECRStg[AWS ECR QA]
+        ECRStg -->|Trigger Deploy| ECSStg[AWS ECS QA Cluster]
     end
 
-    subgraph CD_Production ["CD Production (Future State)"]
-        ECSStg -->|Approve PR to main| BuildProd[Build Production Docker Image]
-        BuildProd -->|Push| ECRProd[AWS ECR Production]
+    subgraph CD_Production ["CD Production (Implemented State)"]
+        ECSStg -->|Push to release/prod/**| PromoteProd[Promote Backend Image & Rebuild Frontend]
+        PromoteProd -->|Push| ECRProd[AWS ECR Production]
         ECRProd -->|Trigger Deploy| ECSProd[AWS ECS Production Cluster]
     end
 ```
@@ -36,15 +36,33 @@ graph TD
 ## 🚀 GitHub Actions Workflows
 
 Our workflow pipelines are split into:
-* **[pr-validation.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/pr-validation.yml)**: Entrypoint for all pull requests.
-* **[develop-validation.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/develop-validation.yml)**: Entrypoint for pushes/merges to the develop, main, and release branches.
-* **[reusable/](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/reusable)**: Folder containing modular task templates (`backend-validation.yml`, `frontend-validation.yml`, `cdk-validation.yml`, `docker-build.yml`).
+* **[pr-validation.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/pr-validation.yml)**: Entrypoint for all pull requests targeting `develop`, `main`, and `release/**`. Runs Ruff formatting checks, linting, and Alembic migrations validation.
+* **[develop-validation.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/develop-validation.yml)**: Validates pushes/merges to the `develop`, `main`, and `release/**` branches.
+* **[release-qa.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/release-qa.yml)**: Builds and deploys the QA environment.
+* **[promote-prod.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/promote-prod.yml)**: Promotes images and deploys the Production environment.
+* **[destroy-qa.yml](file:///Users/roopsaisurampudi/projects/axiora/axiorapulse/.github/workflows/destroy-qa.yml)**: Manual teardown workflow to destroy the QA infrastructure and release resource allocations.
+* **Validation Sub-tasks**: Directly located in `.github/workflows/` (`backend-validation.yml`, `frontend-validation.yml`, `cdk-validation.yml`, `docker-build.yml`).
 
-### PR Validation Pipeline (Current State)
-* **Trigger**: Triggered on push or pull request to `develop`, `main`, and `release/**` branches.
-* **Rationale**: Checks format compliance, lint errors, and database migration integrity before verifying the Pytest suite.
-* **Gating**: Checks code coverage using `diff-cover` on pull requests. Any new or modified lines of code in the PR must have a coverage metric of at least **80%** (`--fail-under=80`), otherwise the build fails.
+### 1. PR Validation Pipeline
+* **Trigger**: Open pull requests targeting `develop`, `main`, and `release/**`.
+* **Rationale**: Checks style compliance, lint errors, and database migration integrity before verifying the Pytest suite.
+* **Gating**: Code coverage is verified using `diff-cover`. Any new or modified lines of code in the PR must have a test coverage of at least **80%** (`--fail-under=80`), otherwise the check fails.
 
-### ECR & Deployment Pipeline (Target State)
-* **Build Validation**: Currently, pushes to the develop branch trigger `docker-build-backend` and `docker-build-frontend` to compile the Docker containers and confirm they package without errors. In this pipeline, `push` is set to `false`.
-* **Staging/Production Push (Future State)**: Deployments will be triggered when branches matching `release/**` or `main` are updated. At that stage, `push` will be changed to `true`, pushing the built images to AWS ECR and updating ECS task definitions to deploy container updates.
+### 2. QA Deployment Pipeline (`release-qa.yml`)
+* **Trigger**: Push/merge to `release/test/**` branches.
+* **Execution**:
+  1. Runs backend validation tests and CDK template verification.
+  2. Cancels any stuck CloudFormation updates and deploys the QA infrastructure (`AxioraPulseStackQa`) via CDK.
+  3. Checks if images with the current commit SHA already exist in ECR (skips build if they do to save time).
+  4. If needed, builds and pushes QA Docker containers (`axiora/pulse-fastapi-qa` and `axiora/pulse-frontend-qa`) to ECR using **Docker Buildx layer registry caching** (`cache-from/to: type=registry`) to speed up subsequent runs.
+  5. Renders the ECS task definitions (substituting parameters like target environment `qa` and the `DB_SECRET_ARN` from SSM) and deploys them to the `axiorapulse-qa-cluster` Fargate service.
+
+### 3. Production Deployment Pipeline (`promote-prod.yml`)
+* **Trigger**: Push/merge to `release/prod/**` branches.
+* **Execution**:
+  1. Authenticates against both QA and Production AWS accounts.
+  2. Pulls the verified QA backend Docker image (`pulse-fastapi-qa`) and promotes it (tags and pushes) to the Production ECR repo (`pulse-fastapi:prod` and `pulse-fastapi:sha-${{ github.sha }}`) directly, avoiding rebuild issues.
+  3. Rebuilds the React frontend using production-specific SSM parameters (Vite endpoints, client IDs) and pushes the image (`pulse-frontend`) to the Production ECR repo.
+  4. Deploys the Production infrastructure (`AxioraPulseStackProd`) using the CDK stack (triggered with `CDK_PROD_ENABLED=true`).
+  5. Updates ECS task definitions for the `pulse-backend-prod` and `pulse-frontend-prod` services in the `axiorapulse-prod-cluster` cluster.
+

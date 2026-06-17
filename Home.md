@@ -29,6 +29,6 @@ Axiora Pulse utilizes a modern, robust, and highly-tested technology stack:
 
 * **Frontend**: React.js with Vite dev server (Hot Module Replacement), Axios client, and Tailwind CSS.
 * **Backend**: Python 3.12, FastAPI (high-performance async web framework), Uvicorn ASGI server, and SQLAlchemy 2.0 ORM.
-* **Database**: PostgreSQL 17 (relational storage with transactional safety) and Alembic (lightweight database migration manager).
+* **Database**: PostgreSQL 16.13 (relational storage with transactional safety) and Alembic (lightweight database migration manager).
 * **Identity**: AWS Cognito User Pools (secure sign-in/sign-up and session tokens) and Floci (mock AWS identity provider for local runs).
 * **Integrations**: Google Gemini Pro (survey analytics & insights), AWS Simple Email Service (SES) (transactional emails), Razorpay SDK (subscriptions & billing), and Whisper (audio survey transcription).
