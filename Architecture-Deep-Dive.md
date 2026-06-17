@@ -6,7 +6,7 @@ Axiora Pulse utilizes a decoupled architecture where backend containers and data
 
 ## 🗺️ System Topology Diagram
 
-![System Architecture Diagram](axiorapulse_aws_architecture.jpg)
+![System Architecture Diagram](axiorapulse_system_topology.png)
 
 <details>
 <summary>💻 View Mermaid Text Source Code</summary>
