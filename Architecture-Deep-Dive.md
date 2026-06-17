@@ -8,6 +8,8 @@ Axiora Pulse utilizes a decoupled architecture where backend containers and data
 
 ![System Architecture Diagram](axiorapulse_system_topology.png)
 
+[🎨 Open and edit this diagram in Excalidraw](https://excalidraw.com/#json=Wg32iFgZ6qsLZy2wx67A-,_X0acYgjDigWqSeeGn6cFg) | [📄 Download Excalidraw Source File](axiorapulse_system_topology.excalidraw)
+
 <details>
 <summary>💻 View Mermaid Text Source Code</summary>
 
@@ -18,15 +20,14 @@ graph TD
     end
 
     subgraph AWS_Cloud ["AWS Cloud (ap-south-1)"]
-        subgraph Public_Subnets ["Public Layer (Load Balancing & CDN)"]
-            CF[CloudFront CDN - QA/Dev Frontend]
+        subgraph Public_Subnets ["Public Layer (Load Balancing)"]
             ALB[AWS Application Load Balancer]
         end
 
         subgraph Private_Subnets ["Private Layer (Isolated Compute & DB)"]
-            FE_ECS[Frontend Nginx Container - Prod]
+            FE_ECS[Frontend Nginx Container]
             BE_ECS[Backend FastAPI Container]
-            DB[(RDS PostgreSQL 16.13 DB)]
+            DB[(RDS PostgreSQL DB)]
         end
     end
 
@@ -39,11 +40,9 @@ graph TD
     end
 
     %% Client Routing
-    User -->|HTTPS| CF
     User -->|HTTP/S: 80 / 8000| ALB
 
     %% Cloud Resource Communication
-    CF -->|Fetch Assets| S3[(S3 Bucket - QA/Dev)]
     ALB -->|Forward Port 80| FE_ECS
     ALB -->|Forward Port 8000| BE_ECS
     FE_ECS -->|Internal API Call| BE_ECS
