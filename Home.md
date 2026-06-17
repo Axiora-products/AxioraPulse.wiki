@@ -27,8 +27,10 @@ Welcome to the Axiora Pulse engineering documentation repository. This handbook 
 
 Axiora Pulse relies on the following core technology stack:
 
-* **Frontend**: React v18.3.1 (Single-Page Application powered by Vite v5.4.0 & Tailwind CSS v3.4.9)
-* **Backend**: Python v3.11.9, FastAPI v0.110.3 (async web server), and SQLAlchemy v2.0.49 ORM
-* **Database**: PostgreSQL v16.13 (relational database storage managed via Alembic v1.13.1 migrations)
-* **Identity**: AWS Cognito User Pools (managed locally via Floci mock AWS identity provider)
-* **Infrastructure**: AWS Cloud services provisioned via AWS Cloud Development Kit (CDK v2.254.0)
+| Layer | Technology | Version | Purpose & Details |
+| :--- | :--- | :--- | :--- |
+| 🎨 **Frontend** | React | `v18.3.1` | Single-page UI styled with Tailwind CSS `v3.4.9` & bundled via Vite `v5.4.0` |
+| ⚙️ **Backend** | Python & FastAPI | `v3.11.9` / `v0.110.3` | Async REST API services running SQLAlchemy `v2.0.49` ORM |
+| 💾 **Database** | PostgreSQL | `v16.13` | Relational transaction store managed via Alembic `v1.13.1` migrations |
+| 🔑 **Identity** | AWS Cognito | *Managed* | Secures user authentication (mocked locally using Floci server) |
+| ☁️ **Infrastructure** | AWS CDK | `v2.254.0` | Provisions cloud network, ALB, and ECS Fargate services |
